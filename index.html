@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hands</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;font-family:Segoe UI,system-ui,Arial,sans-serif;color:#f6efe6;background:#0b0907;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:-20%;background:radial-gradient(circle at 20% 10%,rgba(255,122,26,.35),transparent 45%),radial-gradient(circle at 85% 30%,rgba(168,85,247,.28),transparent 45%),radial-gradient(circle at 50% 100%,rgba(255,60,90,.22),transparent 50%);animation:drift 14s ease-in-out infinite alternate;z-index:-1}
+@keyframes drift{to{transform:translate(4%,3%) scale(1.08)}}
+main{max-width:520px;margin:0 auto;padding:22px 16px 40px}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.star{width:58px;height:58px;filter:drop-shadow(0 0 14px #ff7a1a);animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.12) rotate(8deg);filter:drop-shadow(0 0 24px #ffb066)}}
+h1{margin:0;font-size:30px;letter-spacing:5px;font-weight:800;background:linear-gradient(90deg,#ffb066,#ff7a1a,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{font-size:12px;color:#a8998a;letter-spacing:1.5px;text-transform:uppercase;margin-top:2px}
+.glass{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.say{display:flex;gap:8px;padding:8px}
+.say input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font-size:17px;padding:10px}
+.say input::placeholder{color:#8d8073}
+.go{border:0;border-radius:13px;padding:0 18px;font-weight:800;font-size:15px;color:#160d05;background:linear-gradient(135deg,#ffb066,#ff7a1a);box-shadow:0 0 18px rgba(255,122,26,.55)}
+h2{font-size:12px;letter-spacing:2px;color:#a8998a;text-transform:uppercase;margin:24px 4px 10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{padding:15px 13px;text-align:left;color:#f6efe6;font-size:15px;font-weight:600;cursor:pointer;transition:transform .12s,box-shadow .12s,border-color .12s}
+.tile b{display:block;font-size:24px;margin-bottom:6px;font-weight:400}
+.tile small{display:block;color:#a8998a;font-weight:400;font-size:12px;margin-top:3px}
+.tile:active{transform:scale(.95);border-color:#ff7a1a;box-shadow:0 0 22px rgba(255,122,26,.5)}
+.stop{border-color:rgba(255,80,90,.55);color:#ffc2c6}
+#log div{padding:10px 13px;margin:6px 0;font-size:14px;color:#d9cdbf}
+#log i{color:#8d8073;font-style:normal;font-size:12px;float:right}
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);background:#ff7a1a;color:#160d05;font-weight:700;padding:11px 18px;border-radius:14px;transition:transform .25s;max-width:88%;text-align:center}
+#toast.on{transform:translate(-50%,0)}
+#mode{font-size:12px;color:#8d8073;text-align:center;margin-top:22px}
+</style></head><body><main>
+<div class="top"><svg class="star" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd9a8"/><stop offset="1" stop-color="#ff6a00"/></linearGradient></defs><path fill="url(#g)" d="M50 4 L58 40 L96 50 L58 60 L50 96 L42 60 L4 50 L42 40 Z"/></svg>
+<div><h1>HANDS</h1><div class="sub">Your laptop, from your pocket</div></div></div>
+<div class="glass say"><input id="t" placeholder="Tell Hands what to do" autocomplete="off"><button class="go" id="send">Send</button></div>
+<h2>Quick commands</h2><div class="grid" id="grid"></div>
+<h2>Sent from here</h2><div id="log"></div>
+<div id="mode"></div>
+</main><div id="toast"></div>
+<script>
+var C=[
+["\uD83D\uDC40","Screen","What is open right now","what is on my screen right now"],
+["\uD83D\uDD0B","Battery","Level and charging","what is my battery at and is it plugged in"],
+["\uD83E\uDD16","ChatGPT","Working or waiting","is ChatGPT still working or is it waiting on me"],
+["\uD83C\uDFB5","Music","What is playing","open Spotify and tell me what is playing"],
+["\u23F8","Pause","Pause the music","pause the music"],
+["\uD83D\uDCDD","To do","Read my list","read me my TO DO LATER note"],
+["\uD83D\uDCC1","Files","Saved today","what files did you save today and where"],
+["\uD83D\uDEE0","Build","Make one useful item","build and save one useful item"],
+["\uD83E\uDDF9","Tidy","Close extra windows","close everything except Claude, ChatGPT, Salvex and Spotify"],
+["\u26D4","Stop","Stop right now","stop what you are doing",1]
+];
+var tg=window.Telegram&&window.Telegram.WebApp,live=!!(tg&&tg.initData);
+var G=document.getElementById("grid"),L=document.getElementById("log"),T=document.getElementById("t"),X=document.getElementById("toast");
+if(live){tg.ready();tg.expand();try{tg.setHeaderColor("#0b0907");tg.setBackgroundColor("#0b0907");}catch(e){}}
+document.getElementById("mode").textContent=live?"Connected through Telegram":"Preview mode: commands are copied, not sent";
+C.forEach(function(c,i){var b=document.createElement("button");b.className="glass tile"+(c[4]?" stop":"");b.innerHTML="<b>"+c[0]+"</b>"+c[1]+"<small>"+c[2]+"</small>";b.onclick=function(){send(c[3]);};G.appendChild(b);});
+function toast(m){X.textContent=m;X.className="on";setTimeout(function(){X.className="";},1800);}
+function hist(){try{return JSON.parse(localStorage.getItem("handsLog")||"[]");}catch(e){return[];}}
+function draw(){var h=hist();L.innerHTML=h.length?"":"<div class='glass'>Nothing yet.</div>";h.forEach(function(r){var d=document.createElement("div");d.className="glass";var s=document.createElement("i");s.textContent=r[1];d.appendChild(s);d.appendChild(document.createTextNode(r[0]));L.appendChild(d);});}
+function send(m){m=(m||"").trim();if(!m){toast("Type something first");return;}
+var h=hist();h.unshift([m,new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})]);try{localStorage.setItem("handsLog",JSON.stringify(h.slice(0,6)));}catch(e){}draw();T.value="";
+if(live){try{tg.HapticFeedback.impactOccurred("medium");}catch(e){}tg.sendData(m);toast("Sent to Hands");}
+else if(navigator.clipboard){navigator.clipboard.writeText(m).then(function(){toast("Copied. Paste it in the Claudia chat");},function(){toast("Preview: "+m);});}else{toast("Preview: "+m);}}
+document.getElementById("send").onclick=function(){send(T.value);};
+T.addEventListener("keydown",function(e){if(e.key=="Enter")send(T.value);});
+draw();
+</script></body></html>
