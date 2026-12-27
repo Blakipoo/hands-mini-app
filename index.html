@@ -1,70 +1,168 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Hands</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;min-height:100vh;font-family:Segoe UI,system-ui,Arial,sans-serif;color:#f6efe6;background:#0b0907;overflow-x:hidden}
-body:before{content:"";position:fixed;inset:-20%;background:radial-gradient(circle at 20% 10%,rgba(255,122,26,.35),transparent 45%),radial-gradient(circle at 85% 30%,rgba(168,85,247,.28),transparent 45%),radial-gradient(circle at 50% 100%,rgba(255,60,90,.22),transparent 50%);animation:drift 14s ease-in-out infinite alternate;z-index:-1}
-@keyframes drift{to{transform:translate(4%,3%) scale(1.08)}}
-main{max-width:520px;margin:0 auto;padding:22px 16px 40px}
-.top{display:flex;align-items:center;gap:14px;margin-bottom:18px}
-.star{width:58px;height:58px;filter:drop-shadow(0 0 14px #ff7a1a);animation:pulse 2.4s ease-in-out infinite}
-@keyframes pulse{50%{transform:scale(1.12) rotate(8deg);filter:drop-shadow(0 0 24px #ffb066)}}
-h1{margin:0;font-size:30px;letter-spacing:5px;font-weight:800;background:linear-gradient(90deg,#ffb066,#ff7a1a,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
-.sub{font-size:12px;color:#a8998a;letter-spacing:1.5px;text-transform:uppercase;margin-top:2px}
-.glass{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-.say{display:flex;gap:8px;padding:8px}
-.say input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font-size:17px;padding:10px}
-.say input::placeholder{color:#8d8073}
-.go{border:0;border-radius:13px;padding:0 18px;font-weight:800;font-size:15px;color:#160d05;background:linear-gradient(135deg,#ffb066,#ff7a1a);box-shadow:0 0 18px rgba(255,122,26,.55)}
-h2{font-size:12px;letter-spacing:2px;color:#a8998a;text-transform:uppercase;margin:24px 4px 10px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tile{padding:15px 13px;text-align:left;color:#f6efe6;font-size:15px;font-weight:600;cursor:pointer;transition:transform .12s,box-shadow .12s,border-color .12s}
-.tile b{display:block;font-size:24px;margin-bottom:6px;font-weight:400}
-.tile small{display:block;color:#a8998a;font-weight:400;font-size:12px;margin-top:3px}
-.tile:active{transform:scale(.95);border-color:#ff7a1a;box-shadow:0 0 22px rgba(255,122,26,.5)}
-.stop{border-color:rgba(255,80,90,.55);color:#ffc2c6}
-#log div{padding:10px 13px;margin:6px 0;font-size:14px;color:#d9cdbf}
-#log i{color:#8d8073;font-style:normal;font-size:12px;float:right}
-#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);background:#ff7a1a;color:#160d05;font-weight:700;padding:11px 18px;border-radius:14px;transition:transform .25s;max-width:88%;text-align:center}
-#toast.on{transform:translate(-50%,0)}
-#mode{font-size:12px;color:#8d8073;text-align:center;margin-top:22px}
-</style></head><body><main>
-<div class="top"><svg class="star" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd9a8"/><stop offset="1" stop-color="#ff6a00"/></linearGradient></defs><path fill="url(#g)" d="M50 4 L58 40 L96 50 L58 60 L50 96 L42 60 L4 50 L42 40 Z"/></svg>
-<div><h1>HANDS</h1><div class="sub">Your laptop, from your pocket</div></div></div>
-<div class="glass say"><input id="t" placeholder="Tell Hands what to do" autocomplete="off"><button class="go" id="send">Send</button></div>
-<h2>Quick commands</h2><div class="grid" id="grid"></div>
-<h2>Sent from here</h2><div id="log"></div>
-<div id="mode"></div>
-</main><div id="toast"></div>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171618">
+<meta name="referrer" content="no-referrer">
+<title>Hands · Laptop remote</title>
 <script>
-var C=[
-["\uD83D\uDC40","Screen","What is open right now","what is on my screen right now"],
-["\uD83D\uDD0B","Battery","Level and charging","what is my battery at and is it plugged in"],
-["\uD83E\uDD16","ChatGPT","Working or waiting","is ChatGPT still working or is it waiting on me"],
-["\uD83C\uDFB5","Music","What is playing","open Spotify and tell me what is playing"],
-["\u23F8","Pause","Pause the music","pause the music"],
-["\uD83D\uDCDD","To do","Read my list","read me my TO DO LATER note"],
-["\uD83D\uDCC1","Files","Saved today","what files did you save today and where"],
-["\uD83D\uDEE0","Build","Make one useful item","build and save one useful item"],
-["\uD83E\uDDF9","Tidy","Close extra windows","close everything except Claude, ChatGPT, Salvex and Spotify"],
-["\u26D4","Stop","Stop right now","stop what you are doing",1]
-];
-var tg=window.Telegram&&window.Telegram.WebApp,live=!!(tg&&tg.initData);
-var G=document.getElementById("grid"),L=document.getElementById("log"),T=document.getElementById("t"),X=document.getElementById("toast");
-if(live){tg.ready();tg.expand();try{tg.setHeaderColor("#0b0907");tg.setBackgroundColor("#0b0907");}catch(e){}}
-document.getElementById("mode").textContent=live?"Connected through Telegram":"Preview mode: commands are copied, not sent";
-C.forEach(function(c,i){var b=document.createElement("button");b.className="glass tile"+(c[4]?" stop":"");b.innerHTML="<b>"+c[0]+"</b>"+c[1]+"<small>"+c[2]+"</small>";b.onclick=function(){send(c[3]);};G.appendChild(b);});
-function toast(m){X.textContent=m;X.className="on";setTimeout(function(){X.className="";},1800);}
-function hist(){try{return JSON.parse(localStorage.getItem("handsLog")||"[]");}catch(e){return[];}}
-function draw(){var h=hist();L.innerHTML=h.length?"":"<div class='glass'>Nothing yet.</div>";h.forEach(function(r){var d=document.createElement("div");d.className="glass";var s=document.createElement("i");s.textContent=r[1];d.appendChild(s);d.appendChild(document.createTextNode(r[0]));L.appendChild(d);});}
-function send(m){m=(m||"").trim();if(!m){toast("Type something first");return;}
-var h=hist();h.unshift([m,new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})]);try{localStorage.setItem("handsLog",JSON.stringify(h.slice(0,6)));}catch(e){}draw();T.value="";
-if(live){try{tg.HapticFeedback.impactOccurred("medium");}catch(e){}tg.sendData(m);toast("Sent to Hands");}
-else if(navigator.clipboard){navigator.clipboard.writeText(m).then(function(){toast("Copied. Paste it in the Claudia chat");},function(){toast("Preview: "+m);});}else{toast("Preview: "+m);}}
-document.getElementById("send").onclick=function(){send(T.value);};
-T.addEventListener("keydown",function(e){if(e.key=="Enter")send(T.value);});
-draw();
-</script></body></html>
+if (location.protocol==='https:' && /tgWebApp(?:Data|Platform|Version)=/.test(location.hash)) {
+  const sdk=document.createElement('script')
+  sdk.src="https://telegram.org/js/telegram-web-app.js"
+  sdk.async=false
+  document.head.appendChild(sdk)
+}
+</script>
+<style>
+:root{color-scheme:dark;--peach:#ffa581;--ink:#fff6ee;--dust:#bfb6b2;--card:#252426;--rim:#393638}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:#171618}
+body{margin:0;background:radial-gradient(ellipse 340px 260px at calc(50% - 120px) 0,#3c2925 0,transparent 100%);min-height:100svh;color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:512px;margin:auto;padding:calc(19px + max(env(safe-area-inset-top),var(--tg-content-safe-area-inset-top,0px))) 17px calc(23px + max(env(safe-area-inset-bottom),var(--tg-content-safe-area-inset-bottom,0px)))}
+header,.logo,button,.line,.tools,footer,.head{display:flex;align-items:center}
+header,.line,.tools,.head{justify-content:space-between}
+.logo{gap:11px}
+.word{font-weight:650;letter-spacing:-1.3px;font-size:27px;line-height:1.06}
+.kicker{font-size:11px;color:#d6bdb0;letter-spacing:.65px;margin-top:4px}
+.star{width:49px;height:49px;filter:drop-shadow(0 0 12px #fd754840);animation:breathe 4s ease-in-out infinite;flex:none}
+@keyframes breathe{50%{transform:rotate(7deg) scale(1.08);filter:drop-shadow(0 0 16px #fa855b80)}}
+button,textarea{font:inherit;color:inherit}
+button{border:0;outline-offset:4px;cursor:pointer;justify-content:center;transition:transform .13s,background-color .17s}
+button:active{transform:scale(.965)}
+button:focus-visible{outline:2px solid var(--peach)}
+.badge{display:flex;align-items:center;gap:6px;border-radius:100px;color:#ded1c7;border:1px solid #ffffff23;background:#ffffff06;padding:6px 10px;font-size:12px}
+.badge i{width:6px;height:6px;border-radius:99px;background:currentColor}
+.live .badge{color:#9ae2c6;background:#1e302a;border-color:#355046}
+form{margin-top:21px;padding:14px 14px 12px;border-radius:21px;background:linear-gradient(120deg,#322928,#242326);border:1px solid #6d4c40;box-shadow:0 10px 23px #0002}
+form:focus-within{border-color:#ffa581}
+textarea{display:block;width:100%;padding:1px;resize:none;outline:none;background:transparent;border:0;line-height:1.37;font-size:17px;min-height:51px;max-height:120px}
+textarea::placeholder{color:#c0b1ab}
+.tools{gap:9px;margin-top:4px}
+.hint{color:#bcaba5;font-size:12px;line-height:1.35}
+.primary{font-weight:650;background:var(--peach);color:#29160e;border-radius:14px;min-height:43px;padding:0 15px;gap:10px;font-size:15px}
+.primary:hover{background:#ffb89d}
+.icon,.primary svg,footer svg,.tile>svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round;flex:none}
+.head{margin:23px 1px 12px;gap:10px}
+h2{margin:0;font-size:16px;font-weight:650;letter-spacing:-.3px}
+#status{font-weight:500;font-size:13px;color:var(--peach);background:transparent;gap:5px;min-height:32px;padding:0 2px}
+#status svg{width:16px;height:16px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{position:relative;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;text-align:left;background:var(--card);padding:13px 12px 12px;border:1px solid var(--rim);border-radius:17px;min-height:102px;overflow:hidden}
+.tile:hover{background:#302e31;border-color:#66514a}
+.tile>svg{width:23px;height:23px;margin-bottom:5px;stroke:var(--tint,#ffae8a)}
+.tile b{font-weight:630;font-size:15px;letter-spacing:-.18px}
+.tile small{color:var(--dust);font-size:12px;line-height:1.25}
+.tile i{position:absolute;right:13px;top:14px;font-size:16px;font-style:normal;line-height:1;color:#847f80}
+.stop{--tint:#ff968d;background:#382426;border-color:#63383a;color:#ffb6ad}
+.stop i,.stop small{color:#dda59f}
+.stop:hover{background:#48292b;border-color:#c06562}
+footer{gap:8px;font-size:12px;color:#a9a4a6;justify-content:center;text-align:center;padding:21px 4px 0}
+footer svg{width:16px;height:16px}
+#notice{display:none;position:fixed;bottom:max(22px,env(safe-area-inset-bottom));width:max-content;max-width:calc(100% - 36px);left:50%;transform:translateX(-50%);z-index:5;padding:12px 16px;background:#fff2dd;color:#2b201b;box-shadow:0 8px 38px #0006;border-radius:14px;font-weight:600;font-size:14px;text-align:center}
+#notice.on{display:block}
+@media(min-width:400px){.tile{padding:14px 16px}.tile small{font-size:13px}main{padding-left:21px;padding-right:21px}}
+@media(max-width:355px){main{padding-left:11px;padding-right:11px}.tile{padding:11px 10px}.word{font-size:24px}.hint{font-size:11px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="logo"><svg class="star" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2=".83" y2="1"><stop stop-color="#ffe7ca"/><stop offset="1" stop-color="#ff7748"/></linearGradient></defs>
+<path fill="url(#g)" d="M50 2C57 40 60 43 98 50C60 57 57 60 50 98C43 60 40 57 2 50C40 43 43 40 50 2Z"/>
+<path fill="none" stroke="#ffad88" stroke-width="3.8" stroke-linecap="round" d="M24 24l9 9M67 67l9 9M24 76l9-9M67 33l9-9"/></svg>
+<div><div class="word">Hands</div><div class="kicker">Laptop remote</div></div></div>
+<div class="badge"><i></i><span id="mode">Preview</span></div>
+</header>
+<form id="compose"><textarea id="text" rows="2" aria-label="Command for Hands" placeholder="What should I do on your laptop?" maxlength="2000" autocomplete="off" spellcheck="false"></textarea>
+<div class="tools"><span class="hint" id="hint">Copy, then paste into Claudia</span><button class="primary" type="submit"><span id="verb">Copy</span><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div></form>
+<div class="head"><h2>Quick commands</h2><button id="status"><svg class="icon" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>Check status</button></div>
+<div class="grid" id="grid"></div>
+<footer><svg viewBox="0 0 24 24"><path d="M6 10V8a6 6 0 0 1 12 0v2M4 10h16v11H4zM12 14v3"/></svg>Commands aren’t saved on this page.</footer>
+</main>
+<div role="status" aria-live="polite" id="notice"></div>
+<script>
+const el=id=>document.getElementById(id)
+const input=el("text")
+let tg,live=false,timer,busy=false
+const commands=[
+["Screen","What’s open now","What is on my screen right now?","M3 4h18v13H3zM8 21h8M12 17v4","#ffb18b"],
+["Battery","Charge and power","What is my battery at and is it plugged in?","M2 6h17v12H2zM22 10v4M11 8l-3 5h5l-3 3","#9ce0bf"],
+["ChatGPT","Check its progress","Is ChatGPT still working or is it waiting on me?","M3 4h18v13H9l-5 4v-4H3zM7 9h10M7 13h6","#b1c8ff"],
+["Files","Today’s saved work","What files did you save today and where?","M2 5h8l2 3h10v12H2zM3 11h18","#ffd083"],
+["Music","Now playing","Open Spotify and tell me what is playing.","M9 17V6l11-3v12M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0M20 15a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0","#d6b5ff"],
+["Pause music","Pause playback","Pause the music.","M5 4h5v16H5zM15 4h5v16h-5z","#d6b5ff"],
+["To do","Read my list","Read me my TO DO LATER note.","M9 5h12M9 12h12M9 19h12M2 4l2 2 3-4M2 11l2 2 3-4M2 18l2 2 3-4","#a9d4ff"],
+["Build","Make and save one item","Build and save one useful item.","M12 2l10 5v10l-10 5-10-5V7zM2 7l10 5 10-5M12 12v10M7 4.5l10 5","#ffb18b"],
+["Tidy windows","Review before sending","Close everything except Claude, ChatGPT, Salvex and Spotify. Leave unsaved work open.","M3 4h15v12H3zM6 20h15V8M3 8h15","#a4e1db"],
+["Stop Hands","Cancel current work","/stop","M12 2a10 10 0 1 1 0 20 10 10 0 1 1 0-20M8 8h8v8H8z","#ff958b"]
+]
+function activate(){
+  tg=window.Telegram?.WebApp
+  live=!!(tg&&typeof tg.sendData==='function'&&(tg.initData||(tg.platform&&tg.platform!=='unknown')||/tgWebAppPlatform=/.test(location.hash)))
+  if(!live)return
+  document.body.classList.add("live")
+  el("mode").textContent="Telegram"
+  el("hint").textContent="Replies appear in Claudia"
+  el("verb").textContent="Send"
+  try{tg.ready();tg.expand();tg.setHeaderColor("#171618");tg.setBackgroundColor("#171618")}catch{}
+}
+activate()
+window.addEventListener('load',activate,{once:true})
+function toast(label){
+  const note=el("notice")
+  note.textContent=label
+  note.className="on"
+  clearTimeout(timer)
+  timer=setTimeout(()=>note.className="",2600)
+}
+function draft(value){
+  input.value=value
+  input.focus()
+  input.style.height="auto"
+  input.style.height=input.scrollHeight+"px"
+}
+async function submit(raw){
+  if(busy)return
+  const value=raw.trim()
+  if(!value)return toast("Type a request first.")
+  if(new TextEncoder().encode(value).length>4096)return toast("Shorten the message and try again.")
+  if(/\b\d{5,16}:[\w-]{22,}|(?:api.?key|bot.?token|password|passcode|otp|secret|pin)\s*(?:is\b|:|=)\s*\S+|(?:sk-|ghp_)[\w-]{10,}|(?:\d[ -]?){13,19}\b/i.test(value)){
+    input.value=""
+    return toast("Leave credentials out of the command.")
+  }
+  if(value.startsWith("/")&&!/^\/(status|stop)$/i.test(value))return toast("Send this command directly in Claudia.")
+  busy=true
+  try{
+    if(live){
+      try{tg.HapticFeedback.impactOccurred("light")}catch{}
+      tg.sendData(value)
+      toast("Request handed to Telegram")
+    }else{
+      await navigator.clipboard.writeText(value)
+      toast("Copied. Paste into Claudia.")
+    }
+    input.value=""
+    input.style.height=""
+  }catch{
+    draft(value)
+    input.select()
+    toast(live?"Couldn’t send. Try the Claudia chat.":"Select Copy, then paste into Claudia.")
+  }finally{setTimeout(()=>busy=false,700)}
+}
+for(const [index,[title,subtitle,command,path,color]] of commands.entries()){
+  const tile=document.createElement("button")
+  tile.className="tile"+(index===9?" stop":"")
+  tile.style.setProperty("--tint",color)
+  tile.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg><b></b><small></small><i aria-hidden="true">↗</i>'
+  tile.querySelector("b").textContent=title
+  tile.querySelector("small").textContent=subtitle
+  tile.addEventListener("click",()=>index===8?draft(command):submit(command))
+  el("grid").appendChild(tile)
+}
+el("status").addEventListener("click",()=>submit("/status"))
+el("compose").addEventListener("submit",event=>{event.preventDefault();submit(input.value)})
+input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();submit(input.value)}})
+</script>
+</body></html>
